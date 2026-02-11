@@ -7,10 +7,9 @@ from .decision import decide
 
 app = FastAPI()
 
-# Allow frontend (Next.js) to talk to backend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # for MVP; lock down later
+    allow_origins=["*"],  
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

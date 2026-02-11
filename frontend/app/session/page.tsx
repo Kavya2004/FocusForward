@@ -13,11 +13,11 @@ export default function Session() {
 
   async function sendVector() {
     const vector = {
-      typing: Math.random(),
-      idle: Math.random(),
+      typing: 0.8,
+      idle: 0.1,
       gaze: gaze,
-      errors: Math.random(),
-      head: Math.random(),
+      errors: 0.05,
+      head: gaze,
     };
 
     const res = await fetch("http://localhost:8000/analyze", {
