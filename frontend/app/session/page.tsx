@@ -5,18 +5,23 @@ import LessonText from "@/components/LessonText";
 import LessonGame from "@/components/LessonGame";
 import EngagementBar from "@/components/EngagementBar";
 import WebcamTracker from "@/components/WebcamTracker";
+import { useEngagementMetrics } from "@/lib/useEngagementMetrics";
 
 export default function Session() {
   const [mode, setMode] = useState("text");
   const [score, setScore] = useState(80);
   const [gaze, setGaze] = useState(1);
+  const [blinkRate, setBlinkRate] = useState(0);
+  const { getMetrics } = useEngagementMetrics();
 
   async function sendVector() {
+    const metrics = getMetrics();
+    
     const vector = {
-      typing: 0.8,
-      idle: 0.1,
+      typing: 1 - metrics.cursorIdle,
+      idle: metrics.cursorIdle,
       gaze: gaze,
-      errors: 0.05,
+      errors: metrics.erraticMovement,
       head: gaze,
     };
 
@@ -38,7 +43,7 @@ export default function Session() {
 
   return (
     <div className="p-6 space-y-4">
-      <WebcamTracker setGaze={setGaze} />
+      <WebcamTracker setGaze={setGaze} setBlinkRate={setBlinkRate} />
       <EngagementBar score={score} />
       {mode === "text" ? <LessonText /> : <LessonGame />}
     </div>

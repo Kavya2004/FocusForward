@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-export default function WebcamTracker({ setGaze }: any) {
+export default function WebcamTracker({ setGaze, setBlinkRate }: any) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasPermission, setHasPermission] = useState(false);
@@ -9,6 +9,8 @@ export default function WebcamTracker({ setGaze }: any) {
   const detectorRef = useRef<any>(null);
   const lastSeenRef = useRef<number>(Date.now());
   const historyRef = useRef<any[]>([]);
+  const blinkHistoryRef = useRef<number[]>([]);
+  const lastBlinkRef = useRef<number>(0);
 
   useEffect(() => {
     let animationId: number;
@@ -60,6 +62,18 @@ export default function WebcamTracker({ setGaze }: any) {
             const leftEye = face.keypoints[33];
             const rightEye = face.keypoints[263];
             const nose = face.keypoints[1];
+            const leftEyeTop = face.keypoints[159];
+            const leftEyeBottom = face.keypoints[145];
+            
+            const eyeOpenness = Math.abs(leftEyeTop.y - leftEyeBottom.y);
+            if (eyeOpenness < 3 && Date.now() - lastBlinkRef.current > 200) {
+              blinkHistoryRef.current.push(Date.now());
+              lastBlinkRef.current = Date.now();
+            }
+            
+            blinkHistoryRef.current = blinkHistoryRef.current.filter(t => Date.now() - t < 60000);
+            const blinksPerMinute = blinkHistoryRef.current.length;
+            setBlinkRate(blinksPerMinute);
             
             const headTilt = Math.abs(leftEye.y - rightEye.y);
             const centerX = videoRef.current.videoWidth / 2;
@@ -89,7 +103,7 @@ export default function WebcamTracker({ setGaze }: any) {
             if (avgOffsetX > 80) engagement -= 0.3;
             if (avgOffsetY > 60) engagement -= 0.2;
             
-            setDebug(`✓ Face detected - Tilt:${avgTilt.toFixed(0)} X:${avgOffsetX.toFixed(0)} Y:${avgOffsetY.toFixed(0)} E:${engagement.toFixed(2)}`);
+            setDebug(`✓ Face - Tilt:${avgTilt.toFixed(0)} Blinks:${blinksPerMinute}/min E:${engagement.toFixed(2)}`);
             setGaze(Math.max(0.2, engagement));
             
             if (canvasRef.current && videoRef.current) {
@@ -127,7 +141,7 @@ export default function WebcamTracker({ setGaze }: any) {
     return () => {
       if (animationId) cancelAnimationFrame(animationId);
     };
-  }, [setGaze]);
+  }, [setGaze, setBlinkRate]);
 
   return (
     <div>
